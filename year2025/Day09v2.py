@@ -27,7 +27,23 @@ class CoordinateCompression:
         return self.n
 
 
-INPUT_FILE = "./year2025/data/day09testM.txt"
+class PrefixSum2D:
+    def __init__(self, arr):
+        self._n_rows = len(arr)
+        self._n_cols = len(arr[0])
+        self._ps = [[0] * (self._n_cols + 1) for _ in range(self._n_rows + 1)]
+        for r in range(self._n_rows):
+            for c in range(self._n_cols):
+                self._ps[r + 1][c + 1] = self._ps[r + 1][c] + self._ps[r][c + 1] - self._ps[r][c] + arr[r][c]
+
+    def sum(self, r1, c1, r2, c2):
+        """Returns the sum of values for the rectangular segment (r1, c1) x (r2, c2) (inclusive)."""
+        assert 0 <= r1 <= r2 < self._n_rows
+        assert 0 <= c1 <= c2 < self._n_cols
+        return self._ps[r2 + 1][c2 + 1] - self._ps[r1][c2 + 1] - self._ps[r2 + 1][c1] + self._ps[r1][c1]
+
+
+INPUT_FILE = "./year2025/data/day09.txt"
 
 data = [line.rstrip("\n") for line in open(INPUT_FILE, "r")]
 p = [tuple(map(int, line.split(","))) for line in data]
@@ -79,40 +95,24 @@ for x, y in q:
 
 inside = {(x // 2, y // 2) for x, y in inside if x & 1 == 0 and y & 1 == 0}
 x_max = max(x for x, _ in inside) + 1
-y_max = max(y for _, y in inside) + 2
+y_max = max(y for _, y in inside) + 1
 
-next_outside = [[0] * y_max for _ in range(x_max)]
+a = [[0] * y_max for _ in range(x_max)]
 for x in range(x_max):
-    for y in range(y_max - 2, -1, -1):
+    for y in range(y_max):
         if (x, y) in inside:
-            next_outside[x][y] = next_outside[x][y + 1] + 1
-        else:
-            next_outside[x][y] = 0
+            a[x][y] = 1
+prefix_sum_2d = PrefixSum2D(a)
 
-
-def check_inside(x1, y1, x2, y2):
-    y_min, y_max = min(y1, y2), max(y1, y2)
-    for x in range(min(x1, x2), max(x1, x2) + 1):
-        if next_outside[x][y_min] <= y_max - y_min:
-            return False
-    return True
-
-
-candidates = []
+ans2 = 0
 for i in range(n - 1):
     x1, y1 = pp[i][0], pp[i][1]
     for j in range(i + 1, n):
         x2, y2 = pp[j][0], pp[j][1]
-        dx = abs(x_compression.original_value(x2) - x_compression.original_value(x1))
-        dy = abs(y_compression.original_value(y2) - y_compression.original_value(y1))
-        area = (dx + 1) * (dy + 1)
-        candidates.append((area, x1, y1, x2, y2))
-candidates.sort()
-
-ans2 = 0
-while candidates:
-    area, x1, y1, x2, y2 = candidates.pop()
-    if check_inside(x1, y1, x2, y2):
-        ans2 = area
-        break
+        if prefix_sum_2d.sum(min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2)) == (abs(x1 - x2) + 1) * (
+                abs(y1 - y2) + 1):
+            dx = abs(x_compression.original_value(x2) - x_compression.original_value(x1))
+            dy = abs(y_compression.original_value(y2) - y_compression.original_value(y1))
+            area = (dx + 1) * (dy + 1)
+            ans2 = max(ans2, area)
 print(f"part 2: {ans2}  ({time() - time_start:.3f}s)")
