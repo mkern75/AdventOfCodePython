@@ -138,6 +138,7 @@ dmypy.json
 .idea/AdventOfCodePython.iml
 year2022/data/load_data.sh
 year2022/data/
+year2026/data/
 .idea/
 load_data.sh
 *.txt
