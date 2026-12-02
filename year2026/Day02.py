@@ -23,7 +23,7 @@ curr = "r"
 for _ in range(len(program)):
     i_curr = idx[curr]
     for d in range(6, 0, -1):
-        i_next = (i_curr - d) % 6
+        i_next = (i_curr + d) % 6
         nxt = waypoints[i_next]
         if cnt[nxt] > 0:
             ans2 += d
