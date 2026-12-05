@@ -35,7 +35,7 @@ def solve(press_limit, digit_limit):
         press += 1
         vals_new = {press_button(x, op, digit_limit) for x in vals_new for op in ops} - vals
         vals |= vals_new
-    return sum(int(x) for x in vals)
+    return sum(vals)
 
 
 ans1 = solve(3, INF)
