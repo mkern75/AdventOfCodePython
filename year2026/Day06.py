@@ -30,7 +30,7 @@ def calc_distance_sets(start, graph):
     return dist
 
 
-def manhatten(r1, c1, r2, c2):
+def manhattan(r1, c1, r2, c2):
     return abs(r1 - r2) + abs(c1 - c2)
 
 
@@ -46,10 +46,10 @@ def build_coordinates(n, corners, corner_dist_sets):
     coord = {}
     for r in range(n):
         for c in range(n):
-            candidates = corner_dist_sets[corners[0]][manhatten(r, c, 0, 0)] & \
-                         corner_dist_sets[corners[1]][manhatten(r, c, 0, n - 1)] & \
-                         corner_dist_sets[corners[2]][manhatten(r, c, n - 1, 0)] & \
-                         corner_dist_sets[corners[3]][manhatten(r, c, n - 1, n - 1)]
+            candidates = corner_dist_sets[corners[0]][manhattan(r, c, 0, 0)] & \
+                         corner_dist_sets[corners[1]][manhattan(r, c, 0, n - 1)] & \
+                         corner_dist_sets[corners[2]][manhattan(r, c, n - 1, 0)] & \
+                         corner_dist_sets[corners[3]][manhattan(r, c, n - 1, n - 1)]
             if len(candidates) != 1:
                 return {}
             coord[list(candidates)[0]] = (r, c)
