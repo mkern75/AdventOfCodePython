@@ -10,8 +10,8 @@ def parse(data):
     return seed, start, length
 
 
-def f(length, steps):
-    return length + steps * (steps + 1) // 2
+def f(offset, steps):
+    return offset + steps * (steps + 1) // 2
 
 
 def solve(seed, start, length):
