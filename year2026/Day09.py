@@ -9,26 +9,26 @@ class Mainboard:
     FACTOR = {"|": 2, "-": 3, "F": 5, "7": 7, "L": 11, "J": 13, ".": 0, "#": 0}
 
     def __init__(self, data):
-        self.R = len(data)
-        self.C = len(data[0])
+        self.n_rows = len(data)
+        self.n_cols = len(data[0])
         self.grid = defaultdict(lambda: "#")
         for r, row in enumerate(data):
             for c, v in enumerate(row):
                 self.grid[r, c] = v
-        self.target = self.R * self.C - self.count_tiles("#")
+        self.target = self.n_rows * self.n_cols - self.count_tiles("#")
 
     def count_tiles(self, tile):
         res = 0
-        for r in range(self.R):
-            for c in range(self.C):
+        for r in range(self.n_rows):
+            for c in range(self.n_cols):
                 if self.grid[r, c] == tile:
                     res += 1
         return res
 
     def cost(self):
         res = 0
-        for r in range(self.R):
-            for c in range(self.C):
+        for r in range(self.n_rows):
+            for c in range(self.n_cols):
                 res += Mainboard.FACTOR[self.grid[r, c]] * (1 + r + c * 1000)
         return res
 
@@ -58,8 +58,8 @@ class Mainboard:
         progress = True
         while progress:
             progress = False
-            for r in range(self.R):
-                for c in range(self.C):
+            for r in range(self.n_rows):
+                for c in range(self.n_cols):
                     if self.grid[r, c] == ".":
                         p = self.possible_tiles(r, c)
                         if len(p) == 1:
@@ -100,8 +100,8 @@ class Mainboard:
     def find_open_areas(self):
         areas = []
         seen = set()
-        for r in range(self.R):
-            for c in range(self.C):
+        for r in range(self.n_rows):
+            for c in range(self.n_cols):
                 if self.grid[r, c] != "." or (r, c) in seen:
                     continue
                 bfs = [(r, c)]
