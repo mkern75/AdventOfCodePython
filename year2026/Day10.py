@@ -85,10 +85,10 @@ def solve2(data):
         if h == 0:
             return d
         for robot_state_next in neighbour_states(robot_state, grid):
-            d_next = d + 1
-            h_next = heuristic(robot_state_next, dist_from_shelters)
             if robot_state_next in closed:
                 continue
+            d_next = d + 1
+            h_next = heuristic(robot_state_next, dist_from_shelters)
             heappush(q, (d_next + h_next, d_next, h_next, robot_state_next))
     assert False
 
