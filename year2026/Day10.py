@@ -2,104 +2,98 @@ from time import time
 from heapq import heappush, heappop
 from math import prod
 
-INF = 1 << 31
 
+class RobotSimulation:
+    def __init__(self, data):
+        self.n_rows = len(data)
+        self.n_cols = len(data[0])
+        self.grid = [v for row in data for v in row]  # flatten grid to 1D
+        self.robots = []
+        self.shelters = []
+        for idx in range(self.n_rows * self.n_cols):
+            if self.grid[idx] == "@":
+                self.robots.append(idx)
+            elif self.grid[idx] == "S":
+                self.shelters.append(idx)
+        self.dist_from_shelters = [self.calc_dist(idx_shelter) for idx_shelter in self.shelters]
 
-def parse(data):
-    R, C = len(data), len(data[0])
-    grid = data
-    robots, shelters = [], []
-    for r in range(R):
-        for c in range(C):
-            if grid[r][c] == "@":
-                robots.append((r, c))
-            elif grid[r][c] == "S":
-                shelters.append((r, c))
-    return grid, R, C, robots, shelters
+    def _rowcol2idx(self, r, c):
+        return r * self.n_cols + c
 
+    def _idx2rowcol(self, idx):
+        return divmod(idx, self.n_cols)
 
-def neighbours4(r, c, n_rows, n_cols):
-    for rn, cn in [(r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)]:
-        if 0 <= rn < n_rows and 0 <= cn < n_cols:
-            yield rn, cn
+    def calc_dist(self, idx_start):
+        dist = [1 << 31] * (self.n_rows * self.n_cols)
+        dist[idx_start] = 0
+        seen = {idx_start}
+        bfs = [idx_start]
+        for idx in bfs:
+            for idx_new in self.neighbours(idx):
+                if idx_new in seen:
+                    continue
+                dist[idx_new] = dist[idx] + 1
+                seen.add(idx_new)
+                bfs.append(idx_new)
+        return dist
 
+    def neighbours(self, idx):
+        r, c = self._idx2rowcol(idx)
+        for idxn in [self._rowcol2idx(r - 1, c), self._rowcol2idx(r + 1, c), self._rowcol2idx(r, c - 1),
+                     self._rowcol2idx(r, c + 1)]:
+            if self.grid[idxn] != "#":
+                yield idxn
 
-def neighbour_states(robot_state, grid):
-    for dr, dc in [(0, -1), (0, +1), (-1, 0), (+1, 0)]:
-        robot_state_new = []
-        for r_robot, c_robot in robot_state:
-            if grid[r_robot + dr][c_robot + dc] == "#":  # can't move there
-                robot_state_new.append((r_robot, c_robot))
-            else:
-                robot_state_new.append((r_robot + dr, c_robot + dc))
-        yield tuple(robot_state_new)
+    def solve1(self):
+        res = 0
+        for i, idx_robot in enumerate(self.robots):
+            res += self.dist_from_shelters[i][idx_robot]
+        return res
 
+    def _heuristic(self, robot_state):
+        return max(self.dist_from_shelters[i][idx_robot] for i, idx_robot in enumerate(robot_state))
 
-def calc_dist(r_start, c_start, grid, R, C):
-    dist = [[INF] * C for _ in range(R)]
-    dist[r_start][c_start] = 0
-    seen = {(r_start, c_start)}
-    bfs = [(r_start, c_start)]
-    for r, c in bfs:
-        for rn, cn in neighbours4(r, c, R, C):
-            if grid[rn][cn] == "#" or (rn, cn) in seen:
+    def _build_adj(self):
+        adj = [[] for _ in range(self.n_rows * self.n_cols)]
+        for idx in range(self.n_rows * self.n_cols):
+            if self.grid[idx] == "#":
                 continue
-            dist[rn][cn] = dist[r][c] + 1
-            seen.add((rn, cn))
-            bfs.append((rn, cn))
-    return dist
+            r, c = self._idx2rowcol(idx)
+            for dr, dc in [(0, -1), (0, +1), (-1, 0), (+1, 0)]:
+                idx_new = self._rowcol2idx(r + dr, c + dc)
+                adj[idx].append(idx_new if self.grid[idx_new] != "#" else idx)
+        return adj
 
-
-def solve1(data):
-    grid, R, C, robots, shelters = parse(data)
-    res = 0
-    for (r_robot, c_robot), (r_shelter, c_shelter) in zip(robots, shelters):
-        dist = calc_dist(r_shelter, c_shelter, grid, R, C)
-        res += dist[r_robot][c_robot]
-    return res
-
-
-def heuristic(robot_state, dist_from_shelters):
-    res = 0
-    for (r_robot, c_robot), dist in zip(robot_state, dist_from_shelters):
-        res = max(res, dist[r_robot][c_robot])
-    return res
-
-
-def solve2(data):
-    grid, R, C, robots, shelters = parse(data)
-
-    dist_from_shelters = []
-    for r_shelter, c_shelter in shelters:
-        dist_from_shelters.append(calc_dist(r_shelter, c_shelter, grid, R, C))
-
-    robot_state = tuple(robots)
-    h = heuristic(robot_state, dist_from_shelters)
-    q = [(0 + h, 0, h, robot_state)]
-    closed = set()
-    while q:
-        _, d, h, robot_state = heappop(q)
-        if robot_state in closed:
-            continue
-        closed.add(robot_state)
-        if h == 0:
-            return d
-        for robot_state_next in neighbour_states(robot_state, grid):
-            if robot_state_next in closed:
+    def solve2(self):
+        adj = self._build_adj()  # pre-build adjacency
+        state = tuple(self.robots)
+        h = self._heuristic(state)
+        q = [(h, 0, h, state)]
+        closed = set()
+        while q:
+            _, d, h, state = heappop(q)
+            if state in closed:
                 continue
-            d_next = d + 1
-            h_next = heuristic(robot_state_next, dist_from_shelters)
-            heappush(q, (d_next + h_next, d_next, h_next, robot_state_next))
-    assert False
+            closed.add(state)
+            if h == 0:
+                return d
+            for state_next in [tuple(adj[idx][i] for idx in state) for i in range(4)]:
+                if state_next in closed:
+                    continue
+                d_next = d + 1
+                h_next = self._heuristic(state_next)
+                heappush(q, (d_next + h_next, d_next, h_next, state_next))
+        assert False
 
 
 time_start = time()
 INPUT_FILE = "./year2026/data/day10.txt"
-data = [line.rstrip("\n") for line in open(INPUT_FILE, "r")]
 blocks = [block.splitlines() for block in open(INPUT_FILE, "r").read().split("\n\n")]
 
-ans1 = prod(solve1(block) for block in blocks)
+sim = [RobotSimulation(block) for block in blocks]
+
+ans1 = prod(s.solve1() for s in sim)
 print(f"part 1: {ans1}  ({time() - time_start:.3f}s)")
 
-ans2 = prod(solve2(block) for block in blocks)
+ans2 = prod(s.solve2() for s in sim)
 print(f"part 2: {ans2}  ({time() - time_start:.3f}s)")
