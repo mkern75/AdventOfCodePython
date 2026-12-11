@@ -35,9 +35,6 @@ def transform(i, mn, mx):
 
 @cache
 def solve2(i, mn, mx):
-    if mn > mx:
-        return 0
-
     if i == len(prog):
         return 1 if mn <= 2026 <= mx else 0
 
