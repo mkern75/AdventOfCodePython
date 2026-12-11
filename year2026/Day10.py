@@ -7,30 +7,25 @@ class RobotSimulation:
     def __init__(self, data):
         self.n_rows = len(data)
         self.n_cols = len(data[0])
+        self.n = self.n_rows * self.n_cols
         self.grid = [v for row in data for v in row]  # flatten grid to 1D
         self.robots = []
         self.shelters = []
-        for idx in range(self.n_rows * self.n_cols):
-            if self.grid[idx] == "@":
+        for idx, tile in enumerate(self.grid):
+            if tile == "@":
                 self.robots.append(idx)
-            elif self.grid[idx] == "S":
+            elif tile == "S":
                 self.shelters.append(idx)
-        self.dist_from_shelters = [self.calc_dist(idx_shelter) for idx_shelter in self.shelters]
-
-    def _rowcol2idx(self, r, c):
-        return r * self.n_cols + c
-
-    def _idx2rowcol(self, idx):
-        return divmod(idx, self.n_cols)
+        self.shelter_dist = [self.calc_dist(idx) for idx in self.shelters]
 
     def calc_dist(self, idx_start):
-        dist = [1 << 31] * (self.n_rows * self.n_cols)
+        dist = [1 << 31] * self.n
         dist[idx_start] = 0
         seen = {idx_start}
         bfs = [idx_start]
         for idx in bfs:
             for idx_new in self.neighbours(idx):
-                if idx_new in seen:
+                if self.grid[idx_new] == "#" or idx_new in seen:
                     continue
                 dist[idx_new] = dist[idx] + 1
                 seen.add(idx_new)
@@ -38,48 +33,38 @@ class RobotSimulation:
         return dist
 
     def neighbours(self, idx):
-        r, c = self._idx2rowcol(idx)
-        for idxn in [self._rowcol2idx(r - 1, c), self._rowcol2idx(r + 1, c), self._rowcol2idx(r, c - 1),
-                     self._rowcol2idx(r, c + 1)]:
-            if self.grid[idxn] != "#":
-                yield idxn
+        return [idx - self.n_cols, idx + self.n_cols, idx - 1, idx + 1]
 
     def solve1(self):
-        res = 0
-        for i, idx_robot in enumerate(self.robots):
-            res += self.dist_from_shelters[i][idx_robot]
-        return res
+        return sum(dist[idx] for idx, dist in zip(self.robots, self.shelter_dist))
 
-    def _heuristic(self, robot_state):
-        return max(self.dist_from_shelters[i][idx_robot] for i, idx_robot in enumerate(robot_state))
+    def _heuristic(self, state):
+        return max(dist[idx] for idx, dist in zip(state, self.shelter_dist))
 
-    def _build_adj(self):
-        adj = [[] for _ in range(self.n_rows * self.n_cols)]
-        for idx in range(self.n_rows * self.n_cols):
+    def _prebuild_adj(self):
+        adj = [[] for _ in range(self.n)]
+        for idx in range(self.n):
             if self.grid[idx] == "#":
                 continue
-            r, c = self._idx2rowcol(idx)
-            for dr, dc in [(0, -1), (0, +1), (-1, 0), (+1, 0)]:
-                idx_new = self._rowcol2idx(r + dr, c + dc)
+            for idx_new in self.neighbours(idx):
                 adj[idx].append(idx_new if self.grid[idx_new] != "#" else idx)
         return adj
 
     def solve2(self):
-        adj = self._build_adj()  # pre-build adjacency
+        adj = self._prebuild_adj()
         state = tuple(self.robots)
         h = self._heuristic(state)
         q = [(h, 0, h, state)]
-        closed = set()
+        seen = {state}
         while q:
             _, d, h, state = heappop(q)
-            if state in closed:
-                continue
-            closed.add(state)
             if h == 0:
                 return d
-            for state_next in [tuple(adj[idx][i] for idx in state) for i in range(4)]:
-                if state_next in closed:
+            for i in range(4):
+                state_next = tuple(adj[idx][i] for idx in state)
+                if state_next in seen:
                     continue
+                seen.add(state_next)
                 d_next = d + 1
                 h_next = self._heuristic(state_next)
                 heappush(q, (d_next + h_next, d_next, h_next, state_next))
