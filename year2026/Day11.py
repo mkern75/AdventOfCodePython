@@ -35,27 +35,19 @@ def transform(i, mn, mx):
 
 @cache
 def solve2(i, mn, mx):
+    if mn > mx:
+        return 0
     if i == len(prog):
         return 1 if mn <= 2026 <= mx else 0
-
     if len(prog[i]) == 5:
         return solve2(i + 1, *transform(i, mn, mx))
-
     k = int(prog[i][8])
     if prog[i][7] == ">":
-        if mn > k:
-            return solve2(i + 1, *transform(i, mn, mx))
-        elif k >= mx:
-            return solve2(i + 1, mn, mx)
-        else:
-            return solve2(i + 1, mn, k) + solve2(i + 1, *transform(i, k + 1, mx))
+        return (solve2(i + 1, mn, min(mx, k)) +
+                solve2(i + 1, *transform(i, max(mn, k + 1), mx)))
     else:
-        if mx < k:
-            return solve2(i + 1, *transform(i, mn, mx))
-        elif k <= mn:
-            return solve2(i + 1, mn, mx)
-        else:
-            return solve2(i + 1, *transform(i, mn, k - 1)) + solve2(i + 1, k, mx)
+        return (solve2(i + 1, *transform(i, mn, min(mx, k - 1))) +
+                solve2(i + 1, max(mn, k), mx))
 
 
 ans2 = solve2(0, -INF, INF)
