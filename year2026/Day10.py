@@ -38,10 +38,10 @@ class RobotSimulation:
     def solve1(self):
         return sum(dist[idx] for idx, dist in zip(self.robots, self.shelter_dist))
 
-    def _heuristic(self, state):
+    def heuristic(self, state):
         return max(dist[idx] for idx, dist in zip(state, self.shelter_dist))
 
-    def _prebuild_adj(self):
+    def prebuild_adj(self):
         adj = [[] for _ in range(self.n)]
         for idx in range(self.n):
             if self.grid[idx] == "#":
@@ -51,9 +51,9 @@ class RobotSimulation:
         return adj
 
     def solve2(self):
-        adj = self._prebuild_adj()
+        adj = self.prebuild_adj()
         state = tuple(self.robots)
-        h = self._heuristic(state)
+        h = self.heuristic(state)
         q = [(h, 0, h, state)]
         seen = {state}
         while q:
@@ -66,7 +66,7 @@ class RobotSimulation:
                     continue
                 seen.add(state_next)
                 d_next = d + 1
-                h_next = self._heuristic(state_next)
+                h_next = self.heuristic(state_next)
                 heappush(q, (d_next + h_next, d_next, h_next, state_next))
         assert False
 
