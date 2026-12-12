@@ -8,6 +8,7 @@ time_start = time()
 INPUT_FILE = "./year2026/data/day12.txt"
 blocks = [block.splitlines() for block in open(INPUT_FILE, "r").read().split("\n\n\n")]
 
+# data load and initialisation
 sz = 0
 ids = []
 rec_grids = {}
@@ -41,20 +42,6 @@ def bfs(grid, r_start, c_start):
     return dist
 
 
-# initialise current distances with distances from mundane grids
-dist_curr = defaultdict(lambda: INF)
-for id in ids:
-    dist_west = bfs(mun_grids[id], *west)
-    dist_east = bfs(mun_grids[id], *east)
-    dist_north = bfs(mun_grids[id], *north)
-    dist_curr[id, "wn"] = dist_west[north]
-    dist_curr[id, "we"] = dist_west[east]
-    dist_curr[id, "ws"] = dist_west[south]
-    dist_curr[id, "en"] = dist_east[north]
-    dist_curr[id, "es"] = dist_east[south]
-    dist_curr[id, "ns"] = dist_north[south]
-
-
 # Dijkstra for recursive grids
 def dijkstra(graph, start):
     dist = defaultdict(lambda: INF)
@@ -70,46 +57,68 @@ def dijkstra(graph, start):
     return dist
 
 
+# initialise distances from mundane grids
+def init_distanctes():
+    dist = defaultdict(lambda: INF)
+    for id in ids:
+        dist_west = bfs(mun_grids[id], *west)
+        dist_east = bfs(mun_grids[id], *east)
+        dist_north = bfs(mun_grids[id], *north)
+        dist[id, "wn"] = dist_west[north]
+        dist[id, "we"] = dist_west[east]
+        dist[id, "ws"] = dist_west[south]
+        dist[id, "en"] = dist_east[north]
+        dist[id, "es"] = dist_east[south]
+        dist[id, "ns"] = dist_north[south]
+    return dist
+
+
 def add_edge(graph, node1, node2, weight):
     graph[node1].append((node2, weight))
     graph[node2].append((node1, weight))
 
 
-def recurse(id):
+def build_graph(id, dist):
     g = defaultdict(list)  # graph / adjacency
     for r in range(sz):
         for c in range(sz):
-            add_edge(g, (r, c, "w"), (r, c, "n"), dist_curr[rec_grids[id][r][c], "wn"])
-            add_edge(g, (r, c, "w"), (r, c, "e"), dist_curr[rec_grids[id][r][c], "we"])
-            add_edge(g, (r, c, "w"), (r, c, "s"), dist_curr[rec_grids[id][r][c], "ws"])
-            add_edge(g, (r, c, "e"), (r, c, "n"), dist_curr[rec_grids[id][r][c], "en"])
-            add_edge(g, (r, c, "e"), (r, c, "s"), dist_curr[rec_grids[id][r][c], "es"])
-            add_edge(g, (r, c, "n"), (r, c, "s"), dist_curr[rec_grids[id][r][c], "ns"])
+            add_edge(g, (r, c, "w"), (r, c, "n"), dist[rec_grids[id][r][c], "wn"])
+            add_edge(g, (r, c, "w"), (r, c, "e"), dist[rec_grids[id][r][c], "we"])
+            add_edge(g, (r, c, "w"), (r, c, "s"), dist[rec_grids[id][r][c], "ws"])
+            add_edge(g, (r, c, "e"), (r, c, "n"), dist[rec_grids[id][r][c], "en"])
+            add_edge(g, (r, c, "e"), (r, c, "s"), dist[rec_grids[id][r][c], "es"])
+            add_edge(g, (r, c, "n"), (r, c, "s"), dist[rec_grids[id][r][c], "ns"])
             if c + 1 < sz:
                 add_edge(g, (r, c, "e"), (r, c + 1, "w"), 1)
             if r + 1 < sz:
                 add_edge(g, (r, c, "s"), (r + 1, c, "n"), 1)
-    dist_west = dijkstra(g, (*west, "w"))
-    dist_east = dijkstra(g, (*east, "e"))
-    dist_north = dijkstra(g, (*north, "n"))
-    dist = defaultdict(lambda: INF)
-    dist[id, "we"] = min(dist_west[(*east, "e")], INF)
-    dist[id, "wn"] = min(dist_west[(*north, "n")], INF)
-    dist[id, "ws"] = min(dist_west[(*south, "s")], INF)
-    dist[id, "en"] = min(dist_east[(*north, "n")], INF)
-    dist[id, "es"] = min(dist_east[(*south, "s")], INF)
-    dist[id, "ns"] = min(dist_north[(*south, "s")], INF)
-    return dist
+    return g
 
 
-def recure_all():
-    dist = defaultdict(lambda: INF)
+def recurse(id, dist_curr):
+    graph = build_graph(id, dist_curr)
+    dist_west = dijkstra(graph, (*west, "w"))
+    dist_east = dijkstra(graph, (*east, "e"))
+    dist_north = dijkstra(graph, (*north, "n"))
+    dist_new = defaultdict(lambda: INF)
+    dist_new[id, "we"] = min(dist_west[(*east, "e")], INF)
+    dist_new[id, "wn"] = min(dist_west[(*north, "n")], INF)
+    dist_new[id, "ws"] = min(dist_west[(*south, "s")], INF)
+    dist_new[id, "en"] = min(dist_east[(*north, "n")], INF)
+    dist_new[id, "es"] = min(dist_east[(*south, "s")], INF)
+    dist_new[id, "ns"] = min(dist_north[(*south, "s")], INF)
+    return dist_new
+
+
+def recurse_all(dist_curr):
+    dist_new = defaultdict(lambda: INF)
     for id in ids:
-        dist |= recurse(id)
-    return dist
+        dist_new |= recurse(id, dist_curr)
+    return dist_new
 
 
+dist = init_distanctes()
 for _ in range(1 + 8):
-    dist_curr = recure_all()
-ans1 = dist_curr["T", "we"]
+    dist = recurse_all(dist)
+ans1 = dist["T", "we"]
 print(f"part 1: {ans1}  ({time() - time_start:.3f}s)")
